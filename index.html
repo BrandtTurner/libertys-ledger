@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Liberty's Ledger — Newport, 1765</title>
+<style>
+:root{--ink:#e9dfc9;--muted:#b9ad95;--gold:#d6ad68;--red:#8d493e;--panel:#171b1b;--line:#5b574b}
+*{box-sizing:border-box}body{margin:0;background:#101515;color:var(--ink);font:16px/1.5 Georgia,serif}
+button{font:inherit;cursor:pointer;color:var(--ink);background:#283332;border:1px solid #8d7956;padding:10px 15px;border-radius:3px}
+button:hover{background:#3a4945;border-color:var(--gold)}button:disabled{opacity:.4;cursor:not-allowed}
+#app{min-height:100vh;display:flex;flex-direction:column}
+header{padding:12px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px;align-items:center;background:#151b1a}
+.brand{letter-spacing:.14em;text-transform:uppercase;color:var(--gold);font-size:13px}.hud{display:flex;gap:16px;color:var(--muted);font-size:13px}
+main{width:min(1120px,100%);margin:auto;padding:22px;flex:1}
+#intro{max-width:760px;margin:7vh auto;text-align:center}
+h1{font-size:clamp(38px,7vw,68px);font-weight:normal;line-height:1.02;margin:14px 0;color:#f0dfbd}
+.kicker{color:var(--gold);letter-spacing:.22em;text-transform:uppercase;font-size:12px}
+.lede{font-size:19px;color:#d1c5ae}
+#game{display:none}
+.scene-wrap{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(260px,.8fr);gap:18px}
+.scene{min-height:420px;position:relative;overflow:hidden;border:1px solid #75674e;background:#293332}
+#view{width:100%;height:100%;min-height:420px;display:block}
+.scene-title{position:absolute;top:14px;left:16px;background:#101515c9;padding:6px 10px;color:var(--gold);letter-spacing:.08em;text-transform:uppercase;font-size:12px}
+.panel{background:var(--panel);border:1px solid var(--line);padding:17px}
+.panel h2{font-weight:normal;color:var(--gold);margin:0 0 8px;font-size:23px}
+#description{color:#d5cbb8;min-height:88px}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:15px}
+#hotspots{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.hotspot{text-align:left;background:#202927;border-color:#4d5b53}
+.hotspot small{display:block;color:#b8ac95;font-size:12px}
+.tabs{display:flex;gap:7px;margin-bottom:12px}.tabs button{padding:6px 10px;font-size:13px}
+#notes{max-height:185px;overflow:auto;color:#c6bba6;font-size:14px}
+#inventory{color:#c6bba6;font-size:14px}
+#toast{color:var(--gold);min-height:24px;margin-top:10px;font-style:italic}
+footer{border-top:1px solid var(--line);padding:12px 20px;text-align:center;color:#827b6d;font-size:12px}
+.overlay{position:fixed;inset:0;background:#080c0beF;display:none;place-items:center;padding:20px;z-index:5}
+.dialog{width:min(620px,100%);background:#1a211f;border:1px solid var(--gold);padding:26px}
+.dialog h2{font-weight:normal;color:var(--gold);font-size:28px;margin-top:0}
+.dialog p{color:#d4c8b1}
+.choice{display:block;width:100%;text-align:left;margin:9px 0}
+.progress{height:4px;background:#353c37;margin-top:8px}.progress span{display:block;height:100%;background:var(--gold);width:0}
+@media(max-width:760px){main{padding:12px}.scene-wrap{grid-template-columns:1fr}.scene,#view{min-height:310px}.hud{gap:8px;font-size:11px}header{padding:10px}}
+</style>
+</head>
+<body>
+<div id="app">
+<header><div class="brand">A historical investigation · Newport, 1765</div><div class="hud"><span id="day">DAY 1</span><span id="clues">CLUES 0/6</span><span id="clock">TIME 0:00</span></div></header>
+<main>
+<section id="intro">
+<div class="kicker">An interactive history experience</div>
+<h1>Liberty's<br>Ledger</h1>
+<p class="lede">Newport, Rhode Island · 1765</p>
+<p>A ledger has disappeared from the counting room of a prosperous merchant. Its pages may connect the town's wealth, the Atlantic slave trade, and the people whose lives were bound to it.</p>
+<p>You are an apprentice printer asked to find the missing record before a public meeting. Explore the waterfront, question residents, inspect evidence, and decide what the town should hear.</p>
+<button id="start">Enter Newport</button>
+<p style="color:#9b927f;font-size:13px;margin-top:18px">Explore each location. Examine objects and speak with people. Your journal records the evidence you uncover.</p>
+</section>
+<section id="game">
+<div class="scene-wrap">
+<div class="scene"><canvas id="view" width="900" height="560"></canvas><div class="scene-title" id="sceneName">Long Wharf</div></div>
+<div class="panel">
+<h2 id="locTitle">Long Wharf</h2>
+<div id="description"></div>
+<div class="kicker" style="margin-top:14px">Look closer</div>
+<div id="hotspots"></div>
+<div id="toast"></div>
+<div class="actions"><button id="back">Previous location</button><button id="next">Travel onward →</button></div>
+<div class="progress"><span id="progress"></span></div>
+</div>
+</div>
+<div class="scene-wrap" style="margin-top:18px;grid-template-columns:1fr 1fr">
+<div class="panel"><div class="tabs"><button data-tab="journal">Journal</button><button data-tab="inventory">Evidence</button></div><div id="notes"></div><div id="inventory" style="display:none"></div></div>
+<div class="panel"><h2>Purpose of the investigation</h2><p style="color:#c6bba6;margin:0">The question is not simply who misplaced a book. Follow the money, read the records, and listen to people whose experiences rarely appear in merchants' accounts. Historical context is presented through the evidence you find.</p></div>
+</div>
+</section>
+</main>
+<footer>Liberty's Ledger · A classroom history game · Fictional characters; historical setting and context</footer>
+</div>
+<div class="overlay" id="modal"><div class="dialog"><div class="kicker" id="modalKicker">Evidence</div><h2 id="modalTitle"></h2><div id="modalBody"></div><div id="modalChoices"></div><button id="closeModal">Return to exploration</button></div></div>
+<script>
+const scenes=[
+{name:"Long Wharf",title:"The waterfront",desc:"The harbor is busy with sailors, porters, merchants, and ship chandlers. Barrels move from the docks into warehouses. The smell of salt water mixes with tar and wet rope.",sky:"#687a7a",ground:"#554b3d",objects:[["ship",.19,.47],["crate",.72,.75],["mast",.48,.37]],spots:[
+["Cargo manifest","A folded shipping manifest lies beneath a coil of rope.","The manifest lists molasses, sugar, and other cargoes moving through Newport. Such goods linked colonial consumers to plantation economies built on enslaved labor. A small notation points to the counting house.","manifest","You found a cargo manifest."],
+["Dockworker","A dockworker pauses beside a stack of barrels.","“Ships bring more than goods,” she says. “Some voyages carry people in chains. Folks here know it, even when they don't say it aloud.” Her account reminds you that the port's commerce was tied to the Atlantic slave trade.","dockworker","You listened to a dockworker."],
+["Warehouse mark","A merchant's painted mark appears on a warehouse door.","The same initials appear on the manifest and on a crate bound for a merchant's counting room. Someone has been tracking cargo carefully.","mark","You noted the merchant's mark."]]},
+{name:"Counting House",title:"The merchant's counting house",desc:"Ledgers, scales, quills, and account books crowd a narrow room above the waterfront. The merchant is away, but someone has left a drawer unlocked.",sky:"#827b68",ground:"#4a3c30",objects:[["window",.18,.35],["desk",.53,.68],["shelf",.83,.45]],spots:[
+["Open account book","A thick account book rests on the desk.","The entries show credit, insurance, shipping fees, and profits. One page records an investment in a voyage that carried enslaved Africans across the Atlantic. The ledger treats human beings as property and financial assets—a brutal reality hidden behind neat columns.","ledger","You found an account entry tied to a slave-trading voyage."],
+["Letter fragment","A torn letter is caught under the desk.","The fragment mentions a meeting at the print shop and warns that “the figures must not be read aloud.” It bears the same merchant's initials as the warehouse mark.","letter","You recovered a letter fragment."],
+["Locked drawer","A narrow drawer has a fresh scratch beside its keyhole.","The drawer is locked. A scrap of paper nearby bears the words “ask at the tavern.” Someone may have moved the missing ledger.","drawer","You found a lead to the tavern."]]},
+{name:"The Tavern",title:"The tavern",desc:"Sailors and shopkeepers talk over supper. News travels quickly here, but people lower their voices when the merchant's name comes up.",sky:"#69584b",ground:"#3e3028",objects:[["hearth",.2,.56],["table",.55,.72],["bar",.83,.55]],spots:[
+["Tavern keeper","The tavern keeper wipes a cup and studies you.","“A printer's apprentice, eh? A sailor left a bundle here. He said the book inside could ruin a respectable man. I sent him to the meetinghouse.”","keeper","The tavern keeper pointed you toward the meetinghouse."],
+["Sailor's note","A note is tucked beneath a table leg.","The note says the ledger was hidden because it records payments connected to the buying and selling of enslaved people. It also mentions a witness who wants the truth printed.","note","You found a sailor's note."],
+["Conversation","Two customers argue about liberty.","One man insists colonists deserve freedom from unfair imperial control. Another asks why men who speak of liberty tolerate slavery. The contradiction is impossible to miss.","conversation","You heard a debate about liberty and slavery."]]},
+{name:"Meetinghouse Green",title:"Meetinghouse Green",desc:"People gather near the meetinghouse. Some discuss colonial protests against British policies; others speak quietly about freedom from enslavement.",sky:"#829080",ground:"#4b5a43",objects:[["meetinghouse",.5,.48],["tree",.18,.55],["bench",.78,.74]],spots:[
+["Free Black sailor","A free Black sailor stands apart from the crowd.","“They speak of rights as if the words belong to everyone,” he says. “I have friends and family who are not free. A promise of liberty means little if it stops at a man's color.” His words challenge you to ask who was included in revolutionary claims.","sailor","You spoke with a free Black sailor."],
+["Notice board","A public notice is pinned to a wooden board.","The notice announces a gathering to discuss colonial rights and taxes. It says nothing about enslaved people. Public debate often centered on the liberties of white colonists while slavery remained embedded in the economy.","notice","You read the public notice."],
+["Witness","A woman waits near the meetinghouse door.","She says she saw a bound ledger carried from the counting house. The person carrying it planned to leave it with a printer, but feared retaliation.","witness","You found a witness to the ledger's movement."]]},
+{name:"Print Shop",title:"The print shop",desc:"A hand press stands beside trays of type. Ink stains the workbench. The printer has agreed to meet you after closing.",sky:"#786c5c",ground:"#47392e",objects:[["press",.5,.57],["type",.19,.72],["paper",.8,.67]],spots:[
+["Printer","The printer shuts the door and speaks plainly.","“The missing ledger is here. I hid it because the merchant wanted the record destroyed. But printing it could put people at risk. We must decide how to tell the truth without exposing the vulnerable.”","printer","You located the missing ledger."],
+["Ledger","A heavy book is wrapped in cloth beneath the workbench.","The pages document commercial transactions linked to the slave trade. They are not a complete account of every person harmed, but they reveal how local wealth depended on slavery and Atlantic commerce.","finalledger","You recovered the missing ledger."],
+["Printing type","Metal letters sit in wooden compartments.","A line of type has been set: “Liberty cannot be built on bondage.” The printer asks whether you will publish the ledger's findings at the public meeting.","type","You prepared a line for the press."]]}
+];
+let scene=0,found=new Set(),journal=[],evidence=[],visited=new Set(),elapsed=0,timer=null,ending=false;
+const $=id=>document.getElementById(id);
+function addJournal(t){if(!journal.includes(t))journal.push(t);renderJournal()}
+function renderJournal(){$("notes").innerHTML=journal.length?journal.map(x=>`<p>• ${x}</p>`).join(""):"Your journal is empty. Explore and gather evidence.";$("inventory").innerHTML=evidence.length?evidence.map(x=>`<p>▣ ${x}</p>`).join(""):"No evidence collected yet."}
+function updateHud(){$("day").textContent="DAY "+(scene+1);$("clues").textContent="CLUES "+found.size+"/6";$("progress").style.width=Math.min(100,found.size/6*100)+"%"}
+function draw(){
+ const c=$("view"),x=c.getContext("2d"),s=scenes[scene],w=c.width,h=c.height;
+ let g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,s.sky);g.addColorStop(.63,"#b3a18a");g.addColorStop(.64,s.ground);g.addColorStop(1,"#252723");x.fillStyle=g;x.fillRect(0,0,w,h);
+ // distant town silhouettes
+ for(let i=0;i<9;i++){let bx=i*115-15,bh=65+(i*37%65);x.fillStyle="#353a35";x.fillRect(bx,270-bh,90,bh);x.fillStyle="#252b28";x.beginPath();x.moveTo(bx-8,270-bh);x.lineTo(bx+45,230-bh);x.lineTo(bx+98,270-bh);x.fill()}
+ // perspective path
+ x.fillStyle="#6b5a43";x.beginPath();x.moveTo(280,560);x.lineTo(390,355);x.lineTo(510,355);x.lineTo(680,560);x.fill();
+ // scene-specific objects, stylized silhouettes
+ const shapes=s.objects;
+ shapes.forEach((o,i)=>{let [kind,px,py]=o,ox=w*px,oy=h*py;
+ x.save();x.translate(ox,oy);
+ if(kind==="ship"||kind==="mast"){x.strokeStyle="#292b27";x.lineWidth=9;x.beginPath();x.moveTo(0,80);x.lineTo(0,-180);x.stroke();x.lineWidth=3;x.beginPath();x.moveTo(-100,-75);x.lineTo(85,-75);x.stroke();x.fillStyle="#d0c4a7";x.beginPath();x.moveTo(5,-70);x.lineTo(80,-65);x.lineTo(5,25);x.fill();x.beginPath();x.moveTo(-5,-55);x.lineTo(-70,-50);x.lineTo(-5,15);x.fill();if(kind==="ship"){x.fillStyle="#342d27";x.beginPath();x.moveTo(-135,65);x.lineTo(115,65);x.lineTo(75,105);x.lineTo(-95,105);x.fill()}}
+ else if(kind==="crate"||kind==="desk"||kind==="table"||kind==="bench"||kind==="bar"){x.fillStyle="#503c2d";x.fillRect(-75,-35,150,85);x.strokeStyle="#a58a62";x.lineWidth=4;x.strokeRect(-75,-35,150,85);x.beginPath();x.moveTo(-55,-25);x.lineTo(55,40);x.moveTo(55,-25);x.lineTo(-55,40);x.stroke()}
+ else if(kind==="tree"){x.fillStyle="#342f27";x.fillRect(-12,-5,24,130);x.fillStyle="#314638";x.beginPath();x.arc(0,-45,75,0,7);x.fill()}
+ else if(kind==="meetinghouse"){x.fillStyle="#c4b99f";x.fillRect(-115,-65,230,150);x.fillStyle="#403c34";x.beginPath();x.moveTo(-135,-65);x.lineTo(0,-165);x.lineTo(135,-65);x.fill();x.fillRect(-20,-165,40,70);x.fillStyle="#333";for(let a=-75;a<=75;a+=75)x.fillRect(a-12,-15,24,40)}
+ else if(kind==="hearth"){x.fillStyle="#43342b";x.fillRect(-65,-70,130,150);x.fillStyle="#c47a3d";x.beginPath();x.arc(0,35,35,0,7);x.fill()}
+ else if(kind==="press"){x.fillStyle="#4a3428";x.fillRect(-75,-70,150,145);x.fillStyle="#a88a5d";x.fillRect(-90,-80,180,15);x.fillRect(-8,-145,16,80);x.fillRect(-65,65,18,70);x.fillRect(47,65,18,70)}
+ else if(kind==="window"){x.fillStyle="#3b3028";x.fillRect(-65,-75,130,145);x.fillStyle="#9ca9a0";x.fillRect(-55,-65,110,125);x.strokeStyle="#3b3028";x.lineWidth=7;x.beginPath();x.moveTo(0,-65);x.lineTo(0,60);x.moveTo(-55,0);x.lineTo(55,0);x.stroke()}
+ else {x.fillStyle="#4a392d";x.fillRect(-55,-70,110,140);x.fillStyle="#bba27b";x.fillRect(-45,-60,90,10);x.fillRect(-45,-25,90,10);x.fillRect(-45,10,90,10)}
+ x.restore()});
+ // vignette
+ let vg=x.createRadialGradient(w/2,h/2,100,w/2,h/2,550);vg.addColorStop(.5,"#0000");vg.addColorStop(1,"#080b0b99");x.fillStyle=vg;x.fillRect(0,0,w,h);
+}
+function render(){
+ let s=scenes[scene];$("sceneName").textContent=s.name;$("locTitle").textContent=s.title;$("description").textContent=s.desc;
+ $("hotspots").innerHTML="";
+ s.spots.forEach((p,i)=>{let b=document.createElement("button");b.className="hotspot";b.innerHTML=(found.has(p[3])?"✓ ":"◉ ")+p[0]+`<small>${found.has(p[3])?"Already examined":"Examine / interact"}</small>`;b.onclick=()=>interact(p);$("hotspots").appendChild(b)});
+ $("back").disabled=scene===0;$("next").textContent=scene===4?"Go to public meeting →":"Travel onward →";$("toast").textContent=visited.has(scene)?"You have returned to this location. Look for anything you missed.":"A new place to investigate.";visited.add(scene);draw();updateHud();
+}
+function interact(p){
+ showModal("FIELD NOTES",p[0],p[2],null);
+ if(!found.has(p[3])){found.add(p[3]);evidence.push(p[0]);addJournal(p[4]);$("toast").textContent=p[4];updateHud();render()}
+}
+function showModal(k,t,body,choices){$("modalKicker").textContent=k;$("modalTitle").textContent=t;$("modalBody").innerHTML="<p>"+body+"</p>";$("modalChoices").innerHTML="";if(choices)choices.forEach(ch=>{let b=document.createElement("button");b.className="choice";b.textContent=ch.label;b.onclick=ch.fn;$("modalChoices").appendChild(b)});$("modal").style.display="grid"}
+$("closeModal").onclick=()=>$("modal").style.display="none";
+$("start").onclick=()=>{$("intro").style.display="none";$("game").style.display="block";timer=setInterval(()=>{elapsed++;$("clock").textContent="TIME "+Math.floor(elapsed/60)+":"+String(elapsed%60).padStart(2,"0")},1000);render();addJournal("You arrived in Newport to investigate a missing merchant ledger.")};
+$("back").onclick=()=>{scene=Math.max(0,scene-1);render()};
+$("next").onclick=()=>{if(scene<4){scene++;render()}else finish()};
+function finish(){
+ if(ending)return;
+ if(found.size<6){showModal("THE PUBLIC MEETING","More evidence is needed","You have reached the meeting, but the record is incomplete. Explore the locations again and examine the remaining evidence before deciding what to publish.");return}
+ ending=true;clearInterval(timer);
+ showModal("THE PUBLIC MEETING","What does liberty mean?", "You place the ledger on the table. Its entries show that Newport's commercial prosperity was connected to the Atlantic slave trade. The records expose a contradiction: colonists protested restrictions on their own liberties while many participated in, profited from, or tolerated the enslavement of Africans and their descendants.",[
+ {label:"Publish the ledger and its findings",fn:()=>endingText("You choose public accountability. The printer publishes the evidence, carefully protecting the witness's identity. The record cannot undo slavery, but it makes the town's economic connections harder to deny.")},
+ {label:"Publish the facts alongside the voices you heard",fn:()=>endingText("You choose a broader account. The printed story connects financial records to the testimony of people who challenged slavery. It makes clear that liberty was contested—and that enslaved and free Black people also demanded freedom.")},
+ {label:"Keep the ledger safe and continue gathering testimony",fn:()=>endingText("You decide the evidence deserves a fuller record. The ledger is preserved, and you seek more testimony before publication. The choice avoids immediate exposure but delays public accountability.")}
+ ]);
+}
+function endingText(t){$("modalChoices").innerHTML="";$("modalBody").innerHTML="<p>"+t+"</p><p><b>Historical takeaway:</b> Newport was a major colonial seaport. Rhode Island merchants and shipowners participated in the Atlantic slave trade, while slavery also shaped local commerce and wealth. The language of liberty in the revolutionary era existed alongside the continued enslavement of Black people.</p><p><b>Investigation complete.</b> Time played: "+Math.floor(elapsed/60)+":"+String(elapsed%60).padStart(2,"0")+". Evidence collected: "+found.size+".</p><p>Refresh the page to play again.</p>";$("closeModal").textContent="Close";}
+document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{let j=b.dataset.tab==="journal";$("notes").style.display=j?"block":"none";$("inventory").style.display=j?"none":"block"});
+window.addEventListener("resize",draw);
+</script>
+</body></html>
